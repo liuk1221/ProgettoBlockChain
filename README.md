@@ -1,57 +1,141 @@
-# Sample Hardhat 3 Beta Project (`mocha` and `ethers`)
+# Decentralized Subscription Manager
 
-This project showcases a Hardhat 3 Beta project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+Questo repo è progetto universitario per l'esame di "BLOCKCHAIN & SMARTCONTRACTS".
+Il progetto consiste nella creazione di un sistema di abbonamenti **su Ethereum/EVM**:  
+una parte è **on-chain** (lo smart contract), il resto è **off-chain** (web UI + un bot/servizio che automatizza i rinnovi).
 
-To learn more about the Hardhat 3 Beta, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3 Beta](https://hardhat.org/hardhat3-beta-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+L’idea è la seguente: invece di pagare l’abbonamento ogni volta con una transazione “complessa”, l’utente fa un *top up* (deposito) in ETH nel contratto e poi il contratto scala il costo dell’abbonamento dal **saldo interno**.
 
-## Project Overview
+---
 
-This example project includes:
+## Cosa trovi qui dentro
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+### 1) Smart contract: `SubscriptionManager.sol`
+Contratto on-chain: gestisce un singolo piano di abbonamento e tiene traccia dello stato di ogni utente.
 
-## Usage
+Funzionalità principali:
 
-### Running Tests
+- **Piano globale** (gestito dall’owner)
+  - prezzo (`priceWei`)
+  - durata (`durationSeconds`)
+  - modalità sospesa/attiva (`suspended`)
+- **Portafoglio interno** per ogni utente
+  - `deposit()` per caricare ETH nel contratto (saldo interno)
+  - `withdraw()` per riprendersi ETH dal saldo interno verso il wallet
+- **Abbonamento utente**
+  - `subscribe(enableAutoRenew)` → paga 1 periodo dal saldo interno e attiva l’abbonamento
+  - `renew()` → rinnovo manuale (estende la scadenza)
+  - `unsubscribe()` → disdetta immediata (non rimborsa periodi già pagati)
+  - `setAutoRenewEnabled()` → accende/spegne l’auto-renew
+- **Ricavi separati dai fondi utenti**
+  - i pagamenti vanno in `ownerRevenueWei`
+  - l’owner può prelevare solo i ricavi con `ownerWithdrawRevenue()`, senza “toccare” i saldi degli utenti
+- **Auto-renew “assistito” dall’owner**
+  - `renewSubscriptionFor(user)` è **onlyOwner**: è pensato per essere chiamato da un bot/servizio
+  - se l’utente è scaduto e ha `autoRenewEnabled=true`, il contratto prova a rinnovare
+  - se non ha abbastanza saldo interno, l’abbonamento viene cancellato (con motivo `INSUFFICIENT_BALANCE`)
 
-To run all the tests in the project, execute the following command:
+Il contratto usa OpenZeppelin (`Ownable2Step`, `ReentrancyGuard`) e pubblica eventi come `Subscribed`, `Renewed`, `Unsubscribed`, `Deposited`, `Withdrawn`, `AutoRenewUpdated`.
 
-```shell
-npx hardhat test
+---
+
+### 2) Frontend statico: `index.html` + `style.css` + `app.js`
+Una pagina “senza framework” (solo HTML/CSS/JS) che parla col contratto via **ethers.js** (caricato da CDN).
+
+L'interfaccia offre le seguenti funzionalità:
+
+- Connettere MetaMask e verificare **chainId** (con bottone “Switch rete” se non sei sulla rete giusta)
+- Vedere:
+  - address wallet e owner del contratto
+  - ETH del wallet, saldo interno nel contratto, ETH del contratto
+  - prezzo/durata/stato del piano
+  - stato abbonamento personale (attivo/scaduto/assente)
+- Azioni utente:
+  - `Deposit` (top up)
+  - `Withdraw`
+  - `Subscribe`, `Cancel`
+  - `Set AutoRenew`, `Renew (me)`
+- Azioni owner (si abilitano solo se il wallet connesso è l’owner):
+  - aggiornare prezzo e durata
+  - sospendere/ripristinare il piano
+  - prelevare i ricavi
+  - cancellare l’abbonamento di un utente
+
+> Nota: `app.js` legge i dati del contratto da un file `deployment.json` (vedi sotto).
+
+---
+
+### 3) Bot / traccia della blockchain + auto-renew: `bot.py`
+Questo script Python fa due cose:
+
+1. **Indicizza gli eventi** del contratto (`Subscribed`, `Renewed`, `Unsubscribed`, `AutoRenewUpdated`) e mantiene un DB locale JSON con lo stato degli utenti.
+2. In un intervallo di secondi arbitrario fa **maintenance**: cerca utenti scaduti con `autoRenewEnabled=true` e prova a inviare `renewSubscriptionFor(user)` (firma con la chiave dell’owner). IMPORTANTE: Per verificare i timestamp scaduti utilizza il timestamp onchain.
+
+Dettagli pratici:
+
+- si collega a un RPC (`--rpc`)
+- legge `deployment.json` (ABI + address), generato con il deploy.
+- salva su un file DB (`--db`, es. `subscriptions_db.json`)
+- la private key dell’owner deve stare in `SUBSCRIPTION_OWNER_KEY` (in `.env`). Viene utilizzata per operare sul contratto.
+- lo script fa un “preflight” (`eth_call`) prima di inviare una tx, per evitare revert inutili
+
+> Nota: nello stato attuale, il DB viene resettato ad ogni avvio, quindi si riparte sempre da zero. Questo perché tanto il bot viene avviato allo stesso momento della rete locale con 
+```bash
+npx hardhat node
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+---
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+### 4) Tooling: Hardhat + TypeScript
+- `hardhat.config.ts`: configurazione Hardhat v3, rete locale “simulata” con mining a intervallo (≈3s).
+- `package.json` / `package-lock.json`: dipendenze JS (Hardhat, ethers, OpenZeppelin…)
+- `tsconfig.json`: configurazione TypeScript per l’ambiente node.
+
+---
+
+## Avvio rapido (locale)
+
+1) Installa dipendenze Node:
+```bash
+npm install
 ```
 
-### Make a deployment to Sepolia
-
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+2) Compila il contratto:
+```bash
+npx hardhat compile
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
-
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+3) Avvia una rete locale (RPC su `http://127.0.0.1:8545`):
+```bash
+npx hardhat node
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
+4) Deploy del contratto e creazione automatica di `deployment.json`  
+In questo repo c’è uno script di deploy pronto in scripts/deploy.js.
 
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
+5) Avvia il frontend con un server statico (serve perché `fetch()` non funziona bene in `file://`):
+```bash
+python3 -m http.server 8080
+```
+Poi apri `http://127.0.0.1:8080` e connetti MetaMask.
+
+In alternativa (più comodo) si può aprire il liveserver di VSC.
+
+---
+
+## Avvio del bot (auto-renew)
+
+1) Crea un `.env` con la chiave dell’owner:
+```bash
+SUBSCRIPTION_OWNER_KEY=0x...
+```
+
+2) Installa dipendenze Python (minimo: `web3`):
+```bash
+pip install web3
+```
+
+3) Esegui:
+```bash
+python3 bot.py --rpc http://127.0.0.1:8545 --deployment deployment.json --db subscriptions_db.json --follow --maintenance
 ```
