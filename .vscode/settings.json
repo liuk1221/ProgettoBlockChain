@@ -1,0 +1,11 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python-envs.pythonProjects": [],
+    "liveServer.settings.ignoreFiles": [
+    "**/subscriptions_db.json",
+    "**/*.tmp",
+    "**/bot/bot.py",
+    "**/deployment.json",
+    "**/*.log"
+  ]
+}

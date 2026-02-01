@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "contract": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "lastProcessedBlock": 301,
+    "updatedAt": 1769958014,
+    "maintenance": {
+      "lastRunAt": 1769958014,
+      "ownerSigner": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"
+    }
+  },
+  "subscriptions": {
+    "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266": {
+      "user": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+      "maintenance": {
+        "lastGasEstimate": 68952,
+        "pendingTx": "53c55a38a22f60a4f87e09bf08843a97e3ff166b94de7ab820b12b65a2c86b62",
+        "pendingAt": 1769957944,
+        "lastTx": "53c55a38a22f60a4f87e09bf08843a97e3ff166b94de7ab820b12b65a2c86b62",
+        "lastAttemptAt": 1769957944,
+        "lastAttemptExp": 1769957942
+      },
+      "active": false,
+      "expirationTimestamp": 1769957975,
+      "autoRenewEnabled": false,
+      "lastEvent": "Unsubscribed",
+      "lastTx": "c24b2fbf8f89e525559a83d39cf75a4c30c203c1555239ad5a52102a64dfeda8",
+      "lastBlock": 286,
+      "updatedAt": 1769957971,
+      "lastPriceCharged": 10000000000000000,
+      "unsubscribeReason": 0
+    }
+  }
+}

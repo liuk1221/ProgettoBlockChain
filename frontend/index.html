@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Decentralized Subscription Manager</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.16.0/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <header class="wrap topbar">
+    <div class="title">
+      <h1>Decentralized Subscription Manager</h1>
+      <p class="muted">
+        Gestione abbonamenti su blockchain.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button id="btnConnect">Connetti Wallet</button>
+      <button id="btnSwitch" class="secondary" disabled>Switch rete</button>
+      <button id="btnRefresh" class="secondary" disabled>Aggiorna</button>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+
+    <!-- STATUS -->
+    <section class="card">
+      <div class="cardhead">
+        <h2>Stato</h2>
+        <div class="pill" id="uiNetPill">Non connesso</div>
+      </div>
+
+      <div class="row">
+        <div class="label">Account</div>
+        <div class="value" id="uiAccount">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Owner contratto</div>
+        <div class="value" id="uiOwner">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Wallet ETH</div>
+        <div class="value" id="uiWalletEth">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Saldo interno (contratto)</div>
+        <div class="value" id="uiInternalBal">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Saldo ETH contratto</div>
+        <div class="value" id="uiContractEth">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Contract</div>
+        <div class="value mono" id="uiContractAddr">—</div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="two">
+        <div>
+          <h3>Deposit (top up)</h3>
+          <div class="inline">
+            <input id="inTopUp" placeholder="es. 0.05" inputmode="decimal" />
+            <button id="btnTopUp" disabled>Deposit</button>
+          </div>
+          <p class="hint">Invia ETH al contratto e aumenta il tuo saldo interno.</p>
+        </div>
+
+        <div>
+          <h3>Withdraw</h3>
+          <div class="inline">
+            <input id="inWithdraw" placeholder="es. 0.01" inputmode="decimal" />
+            <button id="btnWithdraw" class="secondary" disabled>Withdraw</button>
+          </div>
+          <p class="hint">Preleva ETH dal saldo interno verso il tuo wallet.</p>
+        </div>
+      </div>
+
+      <div id="uiWarn" class="notice hidden"></div>
+    </section>
+
+    <!-- SUBSCRIPTION (USER) -->
+    <section class="card">
+      <h2>Utente - Abbonamento</h2>
+
+      <div class="two">
+        <div>
+          <label>Auto Renew</label>
+          <select id="selAutoRenew">
+            <option value="true">ON</option>
+            <option value="false">OFF</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Azioni rapide</label>
+          <div class="btnrow">
+            <button id="btnSubscribe" disabled>Subscribe</button>
+            <button id="btnUnsubscribe" class="secondary" disabled>Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="btnrow">
+          <button id="btnSetAutoRenew" class="secondary" disabled>Set AutoRenew</button>
+          <button id="btnRenewMe" class="secondary" disabled>Renew (me)</button>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <h3>Dettagli subscription</h3>
+      <div class="row">
+        <div class="label">Stato</div>
+        <div class="value" id="uiSubStatus">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Scadenza</div>
+        <div class="value" id="uiSubEnd">—</div>
+      </div>
+      <div class="row">
+        <div class="label">AutoRenew</div>
+        <div class="value" id="uiSubAuto">—</div>
+      </div>
+      <div class="row">
+        <div class="label">Accesso attivo ora</div>
+        <div class="value" id="uiSubAccess">—</div>
+      </div>
+    </section>
+
+    <!-- SUBSCRIPTION TYPE (GLOBAL) -->
+    <section class="card">
+      <h2>Gestione piano</h2>
+      <p class="hint">Solo l'owner gestisce il piano.</p>
+
+      <div class="three">
+        <div>
+          <div class="kpi">
+            <div class="kpi__label">Prezzo</div>
+            <div class="kpi__value" id="uiPlanPrice">—</div>
+          </div>
+        </div>
+        <div>
+          <div class="kpi">
+            <div class="kpi__label">Durata</div>
+            <div class="kpi__value" id="uiPlanDuration">—</div>
+          </div>
+        </div>
+        <div>
+          <div class="kpi">
+            <div class="kpi__label">Stato</div>
+            <div class="kpi__value" id="uiPlanSuspended">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <h3>Owner - Aggiorna valori</h3>
+      <div class="three">
+        <div>
+          <label>Prezzo (ETH)</label>
+          <input id="inOwnerPrice" placeholder="es. 0.01" inputmode="decimal" />
+        </div>
+        <div>
+          <label>Durata (secondi)</label>
+          <input id="inOwnerDuration" placeholder="es. 2592000" inputmode="numeric" />
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="btnOwnerUpdate" disabled>Aggiorna</button>
+        </div>
+      </div>
+
+      <div class="btnrow">
+        <button id="btnOwnerSuspend" class="secondary" disabled>Suspend</button>
+        <button id="btnOwnerResume" class="secondary" disabled>Resume</button>
+      </div>
+
+      <div class="hr"></div>
+
+      <h3>Owner - Guadagni</h3>
+      <div class="three">
+        <div>
+          <label>Amount (ETH)</label>
+          <div class="pill" id="uiOwnerRevenue">—</div>
+        </div>
+        <div>
+          <label>To (address)</label>
+          <input id="inOwnerRevenueTo" placeholder="0x... (default: tuo account)" />
+        </div>
+        <div>
+          <label>Withdraw Amount (ETH)</label>
+          <div class="inline">
+            <input id="inOwnerRevenueAmt" placeholder="es. 0.05" inputmode="decimal" />
+            <button id="btnOwnerRevenueWd" class="secondary" disabled>Withdraw</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <h3>Owner - Cancel user</h3>
+      <div class="inline">
+        <input id="inOwnerCancelUser" placeholder="0x..." />
+        <button id="btnOwnerCancelUser" class="secondary" disabled>Cancel user</button>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="card">
+      <div class="cardhead">
+        <h2>Log</h2>
+        <div class="row">
+          <button id="btnClearLog" class="ghost">Pulisci</button>
+        </div>
+      </div>
+      <pre class="log" id="uiLog"></pre>
+    </section>
+
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
