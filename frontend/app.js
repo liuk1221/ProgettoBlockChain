@@ -33,6 +33,8 @@
     subEnd: $('uiSubEnd'),
     subAuto: $('uiSubAuto'),
     subAccess: $('uiSubAccess'),
+    blockTime: $('uiBlockTime'),
+
 
     planPrice: $('uiPlanPrice'),
     planDuration: $('uiPlanDuration'),
@@ -328,30 +330,40 @@
       if (signer) {
         const addr = await signer.getAddress();
         const sub = await callOptional('getUserSubscription', [addr], null);
+
+        // getBlockTime()
+        const now = await callOptional('getBlockTime', [], 0n);
+
         if (sub) {
           const active = !!sub[0];
-          const exp = sub[1];
+          const exp = sub[1];      
           const auto = !!sub[2];
-          const now = Math.floor(Date.now() / 1000);
 
-          const accessNow = active && Number(exp) > now;
+          const accessNow = active && (exp > now);
 
           ui.subStatus.textContent = active ? (accessNow ? 'ACTIVE' : 'EXPIRED') : 'NONE';
-          ui.subStatus.style.color = active ? (accessNow ? 'rgba(52,211,153,.95)' : 'rgba(211, 52, 52, 0.95)') : 'rgba(207, 207, 207, 0.95)';
-          ui.subEnd.textContent = fmtTs(exp);
+          ui.subStatus.style.color = active
+            ? (accessNow ? 'rgba(52,211,153,.95)' : 'rgba(211, 52, 52, 0.95)')
+            : 'rgba(207, 207, 207, 0.95)';
+
+          ui.subEnd.textContent = fmtTs(Number(exp));
           ui.subAuto.textContent = auto ? 'ON' : 'OFF';
           ui.subAccess.textContent = accessNow ? 'Sì' : 'No';
-          ui.subAccess.style.color = active ? (accessNow ? 'rgba(52,211,153,.95)' : 'rgba(211, 52, 52, 0.95)') : 'rgba(207, 207, 207, 0.95)';
+          ui.subAccess.style.color = active
+            ? (accessNow ? 'rgba(52,211,153,.95)' : 'rgba(211, 52, 52, 0.95)')
+            : 'rgba(207, 207, 207, 0.95)';
 
-          // sync select
           ui.selAutoRenew.value = auto ? 'true' : 'false';
+          ui.blockTime.textContent = fmtTs(Number(now));
         } else {
           ui.subStatus.textContent = '—';
           ui.subEnd.textContent = '—';
           ui.subAuto.textContent = '—';
           ui.subAccess.textContent = '—';
+          ui.blockTime.textContent = fmtTs(Number(now));
         }
       }
+
 
       // owner revenue
       const rev = await callOptional('ownerRevenueWei', [], 0n);

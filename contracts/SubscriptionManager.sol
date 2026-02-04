@@ -252,6 +252,16 @@ contract SubscriptionManager is Ownable2Step, ReentrancyGuard {
         Subscription storage s = _subs[user];
         return (s.active, uint256(s.expirationTimestamp), s.autoRenewEnabled);
     }
+    
+    //Ritorna il block.timestamp su richiesta.
+    function getBlockTime()
+        external
+        view
+        returns (uint256 blockTime)
+    {
+        return (uint256(block.timestamp));
+    }
+
     //Ritorna la scadenza dell'abbonamento di uno specifico utente
     function getExpirationTimestamp(address user) 
         external 

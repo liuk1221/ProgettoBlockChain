@@ -21,7 +21,7 @@ from web3.contract import Contract
 EVENT_CHUNK = 2000          # blocchi per batch eventi
 POLL_SECONDS = 1.0          # sleep tra i loop
 MAINT_EVERY_SECONDS = 2.0   # frequenza scan maintenance
-RETRY_AFTER_SECONDS = 30    # backoff per singolo utente se il maintenance fallisce
+RETRY_AFTER_SECONDS = 10    # backoff per singolo utente se il maintenance fallisce
 GAS_FALLBACK = 250_000      # gas limit se estimate fallisce
 ENV_OWNER_KEY = "SUBSCRIPTION_OWNER_KEY"
 

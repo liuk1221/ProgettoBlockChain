@@ -1,7 +1,7 @@
 import hardhatToolboxMochaEthersPlugin from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 import { configVariable, defineConfig } from "hardhat/config";
 
-const BLOCK_INTERVAL_MS = 3000; // 3secondi di mining, il timing serve per intervallare il mining dei blocchi.
+const BLOCK_INTERVAL_MS = 4000; // 4secondi di mining, il timing serve per intervallare il mining dei blocchi.
 
 export default defineConfig({
   plugins: [hardhatToolboxMochaEthersPlugin],
